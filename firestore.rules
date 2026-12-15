@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'laerciorm1983@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'created_at', 'updated_at']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidContent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'type', 'group_id', 'm3u_url', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'type', 'group_id', 'm3u_url',
+          'cover_url', 'description', 'season', 'episode',
+          'created_at', 'updated_at'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.type is string && data.type in ['MOVIE', 'SERIES', 'DORAMA', 'CHANNEL'] &&
+        data.group_id is string && data.group_id.size() >= 1 && data.group_id.size() <= 120 &&
+        data.m3u_url is string && data.m3u_url.size() >= 1 && data.m3u_url.size() <= 2048 &&
+        (!('cover_url' in data) || (data.cover_url is string && data.cover_url.size() <= 2048)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('season' in data) || data.season == null || (data.season is int && data.season >= 0 && data.season <= 999)) &&
+        (!('episode' in data) || data.episode == null || (data.episode is int && data.episode >= 0 && data.episode <= 9999)) &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidBotConfig(data, userId) {
+      return data.keys().hasAll(['ownerId', 'welcome_message', 'is_active', 'updated_at']) &&
+        data.keys().hasOnly([
+          'ownerId', 'bot_name', 'bot_token', 'welcome_message', 'support_link',
+          'm3u_source_url', 'm3u_username', 'dns_primary', 'dns_secondary',
+          'epg_url', 'api_source', 'last_m3u_update',
+          'is_active', 'updated_at'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        (!('bot_name' in data) || (data.bot_name is string && data.bot_name.size() <= 120)) &&
+        (!('bot_token' in data) || (data.bot_token is string && data.bot_token.size() <= 200)) &&
+        data.welcome_message is string && data.welcome_message.size() >= 1 && data.welcome_message.size() <= 2000 &&
+        (!('support_link' in data) || (data.support_link is string && data.support_link.size() <= 500)) &&
+        (!('m3u_source_url' in data) || (data.m3u_source_url is string && data.m3u_source_url.size() <= 2048)) &&
+        (!('m3u_username' in data) || (data.m3u_username is string && data.m3u_username.size() <= 120)) &&
+        (!('dns_primary' in data) || (data.dns_primary is string && data.dns_primary.size() <= 253)) &&
+        (!('dns_secondary' in data) || (data.dns_secondary is string && data.dns_secondary.size() <= 253)) &&
+        (!('epg_url' in data) || (data.epg_url is string && data.epg_url.size() <= 2048)) &&
+        (!('api_source' in data) || (data.api_source is string && data.api_source.size() <= 2048)) &&
+        (!('last_m3u_update' in data) || data.last_m3u_update == null || data.last_m3u_update is timestamp) &&
+        data.is_active is bool &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidSearchHistory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'user_id', 'query', 'results_count', 'source', 'timestamp']) &&
+        data.keys().hasOnly(['ownerId', 'user_id', 'username', 'query', 'results_count', 'source', 'timestamp']) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.user_id is string && data.user_id.size() >= 1 && data.user_id.size() <= 128 &&
+        (!('username' in data) || (data.username is string && data.username.size() <= 120)) &&
+        data.query is string && data.query.size() >= 1 && data.query.size() <= 300 &&
+        data.results_count is int && data.results_count >= 0 && data.results_count <= 100000 &&
+        data.source is string && data.source in ['telegram', 'simulator'] &&
+        data.timestamp is timestamp;
+    }
+
+    function isValidTelegramUser(data, userId) {
+      return data.keys().hasAll(['ownerId', 'telegram_id', 'is_active', 'last_active', 'created_at']) &&
+        data.keys().hasOnly(['ownerId', 'telegram_id', 'username', 'first_name', 'is_active', 'last_active', 'created_at']) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.telegram_id is string && data.telegram_id.size() >= 1 && data.telegram_id.size() <= 128 &&
+        (!('username' in data) || (data.username is string && data.username.size() <= 120)) &&
+        (!('first_name' in data) || (data.first_name is string && data.first_name.size() <= 120)) &&
+        data.is_active is bool &&
+        data.last_active is timestamp &&
+        data.created_at is timestamp;
+    }
+
+    function isValidContentAccess(data, userId) {
+      return data.keys().hasAll(['ownerId', 'telegram_id', 'content_id', 'content_title', 'accessed_at']) &&
+        data.keys().hasOnly(['ownerId', 'telegram_id', 'username', 'content_id', 'content_title', 'accessed_at']) &&
+        data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+        data.telegram_id is string && data.telegram_id.size() >= 1 && data.telegram_id.size() <= 128 &&
+        (!('username' in data) || (data.username is string && data.username.size() <= 120)) &&
+        data.content_id is string && data.content_id.size() >= 1 && data.content_id.size() <= 128 &&
+        data.content_title is string && data.content_title.size() >= 1 && data.content_title.size() <= 200 &&
+        data.accessed_at is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updated_at']);
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /contents/{contentId} {
+        allow get: if isValidId(userId) && isValidId(contentId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidId(contentId) && isOwner(userId) &&
+          isValidContent(incoming(), userId) &&
+          incoming().created_at == request.time &&
+          incoming().updated_at == request.time;
+        allow update: if isValidId(userId) && isValidId(contentId) && (isOwner(userId) || isAdmin()) &&
+          isValidContent(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'type', 'group_id', 'm3u_url',
+            'cover_url', 'description', 'season', 'episode', 'updated_at'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(contentId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /bot_configs/{configId} {
+        allow get: if isValidId(userId) && isValidId(configId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidId(configId) && isOwner(userId) &&
+          isValidBotConfig(incoming(), userId) &&
+          incoming().updated_at == request.time;
+        allow update: if isValidId(userId) && isValidId(configId) && (isOwner(userId) || isAdmin()) &&
+          isValidBotConfig(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updated_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bot_name', 'bot_token', 'welcome_message', 'support_link',
+            'm3u_source_url', 'm3u_username', 'dns_primary', 'dns_secondary',
+            'epg_url', 'api_source', 'last_m3u_update',
+            'is_active', 'updated_at'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(configId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /search_history/{historyId} {
+        allow get: if isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidId(historyId) && isOwner(userId) &&
+          isValidSearchHistory(incoming(), userId) &&
+          incoming().timestamp == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /telegram_users/{tgUserId} {
+        allow get: if isValidId(userId) && isValidId(tgUserId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidId(tgUserId) && isOwner(userId) &&
+          isValidTelegramUser(incoming(), userId) &&
+          incoming().created_at == request.time &&
+          incoming().last_active == request.time;
+        allow update: if isValidId(userId) && isValidId(tgUserId) && (isOwner(userId) || isAdmin()) &&
+          isValidTelegramUser(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().telegram_id == existing().telegram_id &&
+          incoming().created_at == existing().created_at &&
+          incoming().last_active == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'first_name', 'is_active', 'last_active']);
+        allow delete: if isValidId(userId) && isValidId(tgUserId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /content_access/{accessId} {
+        allow get: if isValidId(userId) && isValidId(accessId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && resource.data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidId(accessId) && isOwner(userId) &&
+          isValidContentAccess(incoming(), userId) &&
+          incoming().accessed_at == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(accessId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

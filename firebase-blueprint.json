@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated operator profile storing account metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "created_at", "updated_at"]
+    },
+    "Content": {
+      "title": "Content",
+      "description": "Catalog media entry (movie, series, dorama, or live channel) imported from M3U or added manually.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "type": { "type": "string", "enum": ["MOVIE", "SERIES", "DORAMA", "CHANNEL"] },
+        "group_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "m3u_url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "cover_url": { "type": "string", "minLength": 0, "maxLength": 2048 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "season": { "type": "integer" },
+        "episode": { "type": "integer" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "type", "group_id", "m3u_url", "created_at", "updated_at"]
+    },
+    "BotConfig": {
+      "title": "BotConfig",
+      "description": "Telegram bot configuration, DNS/EPG sources, and M3U synchronization metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bot_name": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bot_token": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "welcome_message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "support_link": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "m3u_source_url": { "type": "string", "minLength": 0, "maxLength": 2048 },
+        "m3u_username": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "dns_primary": { "type": "string", "minLength": 0, "maxLength": 253 },
+        "dns_secondary": { "type": "string", "minLength": 0, "maxLength": 253 },
+        "epg_url": { "type": "string", "minLength": 0, "maxLength": 2048 },
+        "api_source": { "type": "string", "minLength": 0, "maxLength": 2048 },
+        "last_m3u_update": { "type": "string", "format": "date-time" },
+        "is_active": { "type": "boolean" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "welcome_message", "is_active", "updated_at"]
+    },
+    "SearchHistory": {
+      "title": "SearchHistory",
+      "description": "Recorded search queries from the Telegram bot or simulator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "results_count": { "type": "integer" },
+        "source": { "type": "string", "enum": ["telegram", "simulator"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "user_id", "query", "results_count", "source", "timestamp"]
+    },
+    "TelegramUser": {
+      "title": "TelegramUser",
+      "description": "End-users interacting with the catalog via Telegram Bot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "telegram_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "first_name": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "is_active": { "type": "boolean" },
+        "last_active": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "telegram_id", "is_active", "last_active", "created_at"]
+    },
+    "ContentAccess": {
+      "title": "ContentAccess",
+      "description": "Tracks which Telegram users accessed specific catalog titles.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "telegram_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "content_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "content_title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "accessed_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "telegram_id", "content_id", "content_title", "accessed_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile document."
+    },
+    "/users/{userId}/contents/{contentId}": {
+      "schema": { "$ref": "#/entities/Content" },
+      "description": "Media catalog items owned by the operator."
+    },
+    "/users/{userId}/bot_configs/{configId}": {
+      "schema": { "$ref": "#/entities/BotConfig" },
+      "description": "Telegram bot configuration documents owned by the operator."
+    },
+    "/users/{userId}/search_history/{historyId}": {
+      "schema": { "$ref": "#/entities/SearchHistory" },
+      "description": "Telegram bot and simulator search history owned by the operator."
+    },
+    "/users/{userId}/telegram_users/{tgUserId}": {
+      "schema": { "$ref": "#/entities/TelegramUser" },
+      "description": "Telegram users tracked by the operator's bot."
+    },
+    "/users/{userId}/content_access/{accessId}": {
+      "schema": { "$ref": "#/entities/ContentAccess" },
+      "description": "Content access events triggered through the Telegram bot or simulator."
+    }
+  }
+}

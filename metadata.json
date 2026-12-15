@@ -1,0 +1,6 @@
+{
+  "name": "StreamBot Studio",
+  "description": "Gerenciador completo de catálogo M3U IPTV e Bot do Telegram com importação automática, simulador de comandos e histórico de buscas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
